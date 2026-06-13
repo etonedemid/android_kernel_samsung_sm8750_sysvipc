@@ -1071,10 +1071,13 @@ struct task_struct {
 
 	struct nameidata		*nameidata;
 
-#ifdef CONFIG_SYSVIPC
-	struct sysv_sem			sysvsem;
-	struct sysv_shm			sysvshm;
-#endif
+	/*
+	 * CONFIG_SYSVIPC: sysvsem/sysvshm are intentionally NOT placed here.
+	 * Adding fields mid-struct would shift every following field offset and
+	 * break the GKI task_struct ABI for prebuilt vendor modules. They are
+	 * instead folded into ANDROID_KABI_RESERVE slots below, which preserves
+	 * both field offsets and genksyms CRCs.
+	 */
 #ifdef CONFIG_DETECT_HUNG_TASK
 	unsigned long			last_switch_count;
 	unsigned long			last_switch_time;
@@ -1517,9 +1520,22 @@ struct task_struct {
 	 */
 	struct callback_head		l1d_flush_kill;
 #endif
+	/*
+	 * ABI-preserving SYSVIPC: reuse reserve slots 1-3 for the System V IPC
+	 * task fields. Under __GENKSYMS__ these still appear as the original
+	 * u64 reserved fields, so task_struct's CRC and all field offsets are
+	 * unchanged and prebuilt vendor modules keep loading. sysv_sem is 8 bytes
+	 * (1 slot); sysv_shm is a list_head, 16 bytes (2 slots).
+	 */
+#ifdef CONFIG_SYSVIPC
+	ANDROID_KABI_USE(1, struct sysv_sem sysvsem);
+	_ANDROID_KABI_REPLACE(_ANDROID_KABI_RESERVE(2); _ANDROID_KABI_RESERVE(3),
+			      struct sysv_shm sysvshm);
+#else
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
+#endif
 	ANDROID_KABI_RESERVE(4);
 	ANDROID_KABI_RESERVE(5);
 	ANDROID_KABI_RESERVE(6);

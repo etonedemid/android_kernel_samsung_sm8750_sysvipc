@@ -189,3 +189,7 @@ build.sh
 /KernelSU/
 # Caching
 /.ccache/
+
+# Python bytecode
+__pycache__/
+*.pyc
